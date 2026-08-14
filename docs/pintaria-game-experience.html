@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pintaria — Game Experience (Siswa)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --merah:#FF5A45; --merah-deep:#E8391F;
+    --biru:#3D7BFF; --biru-deep:#1F56E8;
+    --gold:#FFC83D; --gold-deep:#F0A500;
+    --hijau:#3ECF8E; --hijau-deep:#1FAA6E;
+    --ungu:#9B6BFF; --ungu-deep:#7A45E8;
+    --amber:#FFA53D; --amber-deep:#E8850F;
+    --ink:#1B2A41; --ink-soft:#5B6B84;
+    --cream:#FFF8EC;
+    --shadow-pop:0 10px 0 rgba(0,0,0,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background: linear-gradient(160deg, #FFE9C7 0%, #FFD9E8 45%, #D9E8FF 100%);
+    font-family:'Fredoka', sans-serif; color:var(--ink);
+  }
+  h1,h2,h3,.font-display{ font-family:'Baloo 2', sans-serif; }
+  .mono{ font-family:'Space Mono', monospace; }
+
+  .statebar{
+    position:sticky; top:0; z-index:50; background:var(--ink); padding:12px 18px;
+    display:flex; gap:16px; align-items:center; flex-wrap:wrap;
+  }
+  .statebar .brand{ color:#fff; font-family:'Baloo 2'; font-weight:800; font-size:16px; display:flex; align-items:center; gap:8px; }
+  .statebar select{
+    background:#fff; border:none; border-radius:999px; padding:8px 16px; font-weight:700; font-size:13px;
+    font-family:'Fredoka'; color:var(--ink); cursor:pointer;
+  }
+  .statebar .device-toggle{ display:flex; gap:6px; margin-left:auto; }
+  .statebar .device-toggle button{
+    border:1.5px solid rgba(255,255,255,0.2); background:transparent; color:rgba(255,255,255,0.7);
+    padding:7px 14px; border-radius:999px; font-weight:700; font-size:12.5px; cursor:pointer; font-family:'Fredoka';
+  }
+  .statebar .device-toggle button.active{ background:#fff; color:var(--ink); border-color:#fff; }
+
+  .stage{ min-height:calc(100vh - 60px); display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+
+  /* ===== phone frame ===== */
+  .phone{ width:320px; background:#0E1420; border-radius:42px; padding:14px; box-shadow:0 30px 60px rgba(0,0,0,0.25); }
+  .phone .notch{ width:80px; height:20px; background:#0E1420; border-radius:0 0 14px 14px; margin:0 auto; }
+  .phone .screen{ background:var(--cream); border-radius:28px; min-height:560px; padding:26px 22px; display:flex; flex-direction:column; overflow:hidden; }
+
+  /* ===== tv frame ===== */
+  .tv{ width:100%; max-width:820px; }
+  .tv-bezel{ background:#0E1420; border-radius:22px; padding:16px 16px 36px; box-shadow:0 30px 60px rgba(0,0,0,0.25); }
+  .tv-screen{ background:linear-gradient(160deg,#FFF3DC,#FFE3EE); border-radius:12px; min-height:480px; padding:32px; position:relative; overflow:hidden; }
+  .tv-stand{ width:130px; height:16px; background:#08101C; margin:0 auto; border-radius:0 0 8px 8px; }
+  .tv-base{ width:230px; height:8px; background:#08101C; margin:0 auto; border-radius:4px; opacity:.6; }
+
+  .screen-label{ text-align:center; font-size:12px; color:var(--ink-soft); margin-top:10px; font-family:'Space Mono'; }
+
+  /* ===== bits ===== */
+  .btn-fun{
+    border:none; cursor:pointer; font-family:'Baloo 2'; font-weight:700; font-size:17px;
+    padding:15px 20px; border-radius:16px; color:#fff; width:100%;
+  }
+  .btn-fun.merah{ background:var(--merah); box-shadow:var(--shadow-pop) var(--merah-deep); }
+  .btn-fun.biru{ background:var(--biru); box-shadow:0 10px 0 var(--biru-deep); }
+  .btn-fun.hijau{ background:var(--hijau); box-shadow:0 10px 0 var(--hijau-deep); }
+  .btn-fun.gold{ background:var(--gold); color:#6B4A00; box-shadow:0 10px 0 var(--gold-deep); }
+  .btn-fun:active{ transform:translateY(6px); box-shadow:0 3px 0 currentColor; }
+  .btn-outline{ background:#fff; border:2.5px solid #E5D9C3; color:var(--ink); border-radius:16px; padding:13px 18px; font-family:'Baloo 2'; font-weight:700; width:100%; }
+
+  .token-input{
+    font-family:'Space Mono'; font-weight:700; font-size:26px; letter-spacing:.18em; text-align:center;
+    border:3px dashed #E5B673; border-radius:16px; padding:16px 8px; background:#fff; color:var(--ink); width:100%;
+  }
+  .pill{ display:inline-block; padding:5px 14px; border-radius:999px; font-family:'Baloo 2'; font-weight:700; font-size:12.5px; }
+  .pill.merah{ background:#FFE1DB; color:var(--merah-deep); }
+  .pill.biru{ background:#DDE9FF; color:var(--biru-deep); }
+  .pill.hijau{ background:#D6F7E7; color:var(--hijau-deep); }
+  .pill.gold{ background:#FFF0CC; color:var(--gold-deep); }
+  .pill.amber{ background:#FFE9CC; color:var(--amber-deep); }
+  .btn-fun.amber{ background:var(--amber); box-shadow:0 10px 0 var(--amber-deep); }
+  .badge-player{ display:flex; align-items:center; gap:8px; background:#fff; border-radius:999px; padding:6px 12px 6px 6px; font-family:'Baloo 2'; font-weight:700; font-size:12.5px; width:fit-content; margin-bottom:10px; box-shadow:0 3px 0 #E5D9C3; }
+  .badge-player .av{ width:26px;height:26px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:13px; }
+
+  .avatar-big{ width:64px;height:64px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:26px; margin:0 auto; }
+  .siswa-card{
+    display:flex; align-items:center; gap:12px; background:#fff; border-radius:16px; padding:12px 14px;
+    margin-bottom:8px; font-family:'Baloo 2'; font-weight:700; font-size:15px; border:2px solid #F0E6D2; cursor:pointer;
+  }
+  .siswa-card.taken{ opacity:.4; cursor:not-allowed; }
+  .siswa-card .av{ width:34px;height:34px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:16px; flex-shrink:0; }
+
+  .rope-track{ height:20px; border-radius:999px; position:relative; background:repeating-linear-gradient(135deg,#F0D8A8 0 8px,#E0BE80 8px 16px); box-shadow:inset 0 3px 4px rgba(0,0,0,0.15); margin:20px 0; }
+  .rope-fill{ position:absolute; top:0; left:0; bottom:0; border-radius:999px; background:repeating-linear-gradient(135deg,var(--merah) 0 8px,var(--merah-deep) 8px 16px); }
+  .rope-knot{ position:absolute; top:50%; width:34px;height:34px; border-radius:50%; background:#fff; border:3px solid var(--ink); transform:translate(-50%,-50%); display:flex;align-items:center;justify-content:center; font-size:16px; }
+
+  .toast{
+    position:absolute; top:16px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff;
+    padding:10px 18px; border-radius:999px; font-family:'Baloo 2'; font-weight:700; font-size:13px; white-space:nowrap;
+  }
+  .confetti-emoji{ position:absolute; font-size:22px; }
+
+  .empty-icon{ font-size:44px; text-align:center; margin-bottom:6px; }
+  .center-text{ text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="statebar">
+  <div class="brand">🪢 Pintaria — Game Experience</div>
+  <select id="stateSelect"></select>
+  <div class="device-toggle">
+    <button class="active" data-view="siswa">📱 HP Siswa</button>
+    <button data-view="host">🖥️ Layar Host</button>
+  </div>
+  <span style="font-size:10.5px; color:rgba(255,255,255,0.4); font-family:'Space Mono';">⚠️ alat prototipe — bukan UI final. Di aplikasi asli, tiap state muncul otomatis sesuai kondisi.</span>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+const S = {
+  // ===================== SISWA (HP) STATES =====================
+  'siswa-01-kode': { view:'siswa', label:'1. Masukkan kode', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px;">
+      <div style="font-size:40px;">🎮</div>
+      <h2 style="margin:0;">Yuk gabung main!</h2>
+      <p style="color:var(--ink-soft); margin:0 0 8px; font-size:13.5px;">Masukkan kode dari layar depan kelas</p>
+      <input class="token-input" value="KVE5BDE" placeholder="KODE">
+      <button class="btn-fun merah">Gabung! 🚀</button>
+    </div>`},
+
+  'siswa-02-loading': { view:'siswa', label:'2. Loading validasi', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px; animation:spin 1.2s linear infinite;">🪢</div>
+      <h3 style="margin:0;">Sebentar ya...</h3>
+      <p style="color:var(--ink-soft); font-size:13px;">Mengecek kode kamu</p>
+    </div>
+    <style>@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}</style>`},
+
+  'siswa-03-salah': { view:'siswa', label:'3. Kode salah', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">🤔</div>
+      <h3 style="margin:0;">Kode tidak ditemukan</h3>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Coba tanya lagi kodenya ke gurumu ya</p>
+      <input class="token-input" value="KVE5XXX" style="border-color:var(--merah); color:var(--merah-deep);">
+      <button class="btn-fun merah">Coba Lagi</button>
+    </div>`},
+
+  'siswa-04-belum-mulai': { view:'siswa', label:'4. Sesi belum dimulai', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">⏳</div>
+      <h3 style="margin:0;">Belum waktunya nih</h3>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Guru kamu belum membuka sesi ini. Coba lagi nanti ya!</p>
+    </div>`},
+
+  'siswa-05-expired': { view:'siswa', label:'5. Sesi sudah berakhir', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">🌙</div>
+      <h3 style="margin:0;">Sesi ini sudah selesai</h3>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Kode ini sudah tidak berlaku. Minta kode baru ke gurumu.</p>
+    </div>`},
+
+  'siswa-06-pilihnama': { view:'siswa', label:'6. Pilih nama', render: () => `
+    <div style="font-size:11px; font-family:'Space Mono'; color:var(--ink-soft); text-transform:uppercase; margin-bottom:8px;">Langkah 2 dari 2</div>
+    <h3 style="margin:0 0 4px;">Kamu yang mana?</h3>
+    <p style="color:var(--ink-soft); font-size:13px; margin:0 0 14px;">Pilih namamu dari daftar kelas 4A</p>
+    <div style="flex:1; overflow:auto;">
+      <div class="siswa-card"><span class="av" style="background:#FFE1DB;">👧</span> Ani Wulandari</div>
+      <div class="siswa-card taken"><span class="av" style="background:#DDE9FF;">👦</span> Budi Santoso <span class="pill merah" style="margin-left:auto;">Sudah dipakai</span></div>
+      <div class="siswa-card"><span class="av" style="background:#FFF0CC;">👧</span> Citra Dewi</div>
+      <div class="siswa-card"><span class="av" style="background:#D6F7E7;">👦</span> Dimas Prakoso</div>
+    </div>
+    <button class="btn-fun hijau" style="margin-top:10px;">Ini Aku! ✋</button>`},
+
+  'siswa-07-nama-dipakai': { view:'siswa', label:'7. Nama sudah dipakai', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">⚠️</div>
+      <h3 style="margin:0;">Budi sudah dipilih</h3>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Sepertinya temanmu sudah menggunakan nama ini.</p>
+      <button class="btn-fun biru">Pilih Nama Lain</button>
+    </div>`},
+
+  'siswa-08-menunggu': { view:'siswa', label:'8. Berhasil / menunggu guru', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px;">
+      <div class="avatar-big" style="background:#FFE1DB;">👧</div>
+      <h3 style="margin:0;">Halo, Ani! 👋</h3>
+      <span class="pill merah" style="margin:0 auto;">TIM MERAH</span>
+      <p style="color:var(--ink-soft); font-size:13.5px; margin-top:10px;">Menunggu guru memulai permainan...</p>
+      <div style="font-size:28px;">⏳</div>
+    </div>`},
+
+  'siswa-09-tim-ditentukan': { view:'siswa', label:'9. Tim sudah ditentukan', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:12px;">
+      <div style="font-size:40px;">🎉</div>
+      <h3 style="margin:0;">Kamu masuk...</h3>
+      <div style="background:linear-gradient(160deg,var(--merah),var(--merah-deep)); color:#fff; border-radius:20px; padding:22px; font-family:'Baloo 2'; font-weight:800; font-size:22px;">
+        🔴 TIM MERAH
+      </div>
+      <p style="color:var(--ink-soft); font-size:13px;">Bersiap-siap, permainan segera dimulai!</p>
+    </div>`},
+
+  'siswa-10-giliran': { view:'siswa', label:'10. Mode gantian (sharing device)', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:12px; font-family:'Space Mono'; color:var(--ink-soft); text-transform:uppercase;">Sekarang giliran</div>
+      <div class="avatar-big" style="background:#FFF0CC; font-size:30px;">👦</div>
+      <h2 style="margin:0;">BUDI</h2>
+      <span class="pill merah" style="margin:0 auto;">TIM MERAH 🔴</span>
+      <button class="btn-fun gold" style="margin-top:8px;">MULAI MENJAWAB 🚀</button>
+    </div>`},
+
+  'siswa-10b-selesai-giliran': { view:'siswa', label:'10b. Selesai giliran', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px;">
+      <div style="font-size:44px;">🎉</div>
+      <h2 style="margin:0;">SELESAI!</h2>
+      <div class="pill hijau" style="margin:6px auto; font-size:14px;">Jawaban: BENAR &nbsp;+10 poin</div>
+      <p style="color:var(--ink-soft); font-size:13.5px; margin-top:10px;">👋 Serahkan HP ke temanmu</p>
+      <div style="background:#fff; border-radius:14px; padding:12px; margin-top:6px;">
+        <div style="font-size:11px; color:var(--ink-soft); font-family:'Space Mono'; text-transform:uppercase;">Selanjutnya</div>
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:18px;">👧 SITI</div>
+      </div>
+      <button class="btn-fun biru" style="margin-top:10px;">LANJUT →</button>
+    </div>`},
+
+  'siswa-11-soal': { view:'siswa', label:'11. Menjawab soal', render: () => `
+    <div class="badge-player"><span class="av" style="background:#FFE1DB;">👦</span> Budi &nbsp;<span class="pill merah" style="padding:3px 8px; font-size:11px;">🔴 MERAH</span></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span class="pill merah">SOAL 4/10</span>
+      <span class="mono" style="background:var(--ink); color:#fff; padding:4px 12px; border-radius:999px; font-size:12px;">⏱ 07</span>
+    </div>
+    <div style="background:linear-gradient(160deg,var(--merah),var(--merah-deep)); color:#fff; border-radius:20px; padding:20px; text-align:center; margin:10px 0;">
+      <div style="font-family:'Baloo 2'; font-size:34px; font-weight:800;">7 × 8 = ?</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex:1;">
+      ${[54,56,48,64].map(v=>`<div style="background:#fff; border-radius:14px; display:flex; align-items:center; justify-content:center; font-family:'Baloo 2'; font-weight:800; font-size:22px; box-shadow:0 4px 0 #E5D9C3;">${v}</div>`).join('')}
+    </div>`},
+
+  'siswa-12-benar': { view:'siswa', label:'12. Jawaban benar', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px; position:relative;">
+      <span class="confetti-emoji" style="top:10%; left:15%;">✨</span>
+      <span class="confetti-emoji" style="top:20%; right:10%;">🎊</span>
+      <span class="confetti-emoji" style="bottom:30%; left:20%;">⭐</span>
+      <div style="font-size:56px;">🎉</div>
+      <h1 style="margin:0; color:var(--hijau-deep);">BENAR!</h1>
+      <div class="pill hijau" style="margin:0 auto; font-size:16px; padding:8px 20px;">+10 poin ⚡</div>
+      <p style="color:var(--ink-soft); font-size:13px; margin-top:8px;">👦 Budi bantu Tim Merah menarik tali! 🪢</p>
+    </div>`},
+
+  'siswa-13-salah': { view:'siswa', label:'13. Jawaban belum tepat + pembahasan', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:8px;">
+      <div style="font-size:48px;">😅</div>
+      <h2 style="margin:0; color:var(--amber-deep);">BELUM TEPAT</h2>
+      <div style="background:#fff; border-radius:16px; padding:14px; text-align:left; margin-top:8px;">
+        <div style="font-size:12px; color:var(--ink-soft); font-weight:700;">JAWABAN YANG BENAR</div>
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:20px; color:var(--hijau-deep); margin:4px 0 10px;">7 × 8 = 56</div>
+        <div style="font-size:12px; color:var(--ink-soft); font-weight:700;">💡 TIPS</div>
+        <div style="font-size:13.5px;">7 × 8 bisa dihitung: 7 × 8 = 7 × 4 × 2 = 28 × 2 = 56</div>
+      </div>
+    </div>`},
+
+  'siswa-14-waktu-habis': { view:'siswa', label:'14. Waktu habis', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">⏰</div>
+      <h2 style="margin:0; color:var(--biru-deep);">WAKTUNYA HABIS!</h2>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Tidak apa-apa, lanjut soal berikutnya!</p>
+    </div>`},
+
+  'siswa-15-disconnect': { view:'siswa', label:'15. Koneksi terputus', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px;">
+      <div style="font-size:44px;">📡</div>
+      <h3 style="margin:0;">Koneksi terputus</h3>
+      <p style="color:var(--ink-soft); font-size:13.5px;">Jangan khawatir, jawaban dan skormu tetap aman!</p>
+      <div style="font-family:'Space Mono'; font-size:12px; color:var(--ink-soft);">🔄 Menghubungkan kembali...</div>
+    </div>`},
+
+  'siswa-16-selesai': { view:'siswa', label:'16. Game selesai — hasil', render: () => `
+    <div class="center-text" style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:6px; position:relative;">
+      <span class="confetti-emoji" style="top:5%; left:10%;">🎊</span>
+      <span class="confetti-emoji" style="top:8%; right:12%;">✨</span>
+      <span class="confetti-emoji" style="bottom:35%; right:15%;">🎉</span>
+      <div style="font-size:15px; font-weight:700; color:var(--ink-soft);">GAME SELESAI!</div>
+      <div style="font-size:54px;">🏆</div>
+      <h2 style="margin:0;">Tim Merah Menang!</h2>
+      <div class="pill gold" style="margin:8px auto; font-size:16px; padding:8px 20px;">⭐ +120 XP</div>
+      <div style="font-size:13px; color:var(--ink-soft);">Kamu di posisi <b>#1</b> individu 🥇</div>
+      <button class="btn-fun merah" style="margin-top:14px;">Main Lagi 🔁</button>
+    </div>`},
+
+  // ===================== HOST (LAYAR UTAMA) STATES =====================
+  'host-01-lobby': { view:'host', label:'H1. Lobby — menunggu siswa', render: () => `
+    <div class="center-text">
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:15px; letter-spacing:.05em; color:var(--merah-deep);">🪢 PINTARIA</div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:22px; margin:4px 0 18px;">TARIK TAMBANG MATEMATIKA</div>
+      <div style="font-size:12px; font-family:'Space Mono'; color:var(--ink-soft); text-transform:uppercase;">Join Code</div>
+      <div style="font-family:'Space Mono'; font-weight:700; font-size:52px; letter-spacing:.15em; margin:4px 0 20px;">KVE5BDE</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:520px; margin:0 auto;">
+      <div style="background:#FFE1DB; border-radius:18px; padding:14px;">
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:13px; color:var(--merah-deep); margin-bottom:8px;">🔴 TIM MERAH</div>
+        <div class="siswa-card" style="margin-bottom:6px;"><span class="av" style="background:#fff;">👧</span> Ani <span style="margin-left:auto; color:var(--hijau-deep);">●</span></div>
+        <div class="siswa-card"><span class="av" style="background:#fff;">👦</span> Budi <span style="margin-left:auto; color:var(--hijau-deep);">●</span></div>
+      </div>
+      <div style="background:#DDE9FF; border-radius:18px; padding:14px;">
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:13px; color:var(--biru-deep); margin-bottom:8px;">🔵 TIM BIRU</div>
+        <div class="siswa-card"><span class="av" style="background:#fff;">👧</span> Citra <span style="margin-left:auto; color:var(--hijau-deep);">●</span></div>
+      </div>
+    </div>
+    <div class="center-text" style="margin-top:20px;">
+      <div style="font-family:'Baloo 2'; font-weight:700; color:var(--hijau-deep); margin-bottom:12px;">🟢 24/28 siswa terhubung</div>
+      <button class="btn-fun merah" style="max-width:260px; margin:0 auto;">Mulai! 🚀</button>
+    </div>`},
+
+  'host-02-notif-join': { view:'host', label:'H2. Notifikasi siswa bergabung', render: () => `
+    <div class="toast">🎉 Dimas Prakoso bergabung ke Tim Biru!</div>
+    <div class="center-text" style="margin-top:60px;">
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:20px;">Menunggu teman-teman lainnya...</div>
+      <div style="font-size:40px; margin:16px 0;">👀</div>
+      <div style="font-family:'Baloo 2'; font-weight:700; color:var(--hijau-deep);">🟢 25/28 siswa terhubung</div>
+    </div>`},
+
+  'host-03-countdown': { view:'host', label:'H3. Countdown mulai', render: () => `
+    <div class="center-text" style="display:flex; flex-direction:column; justify-content:center; height:100%;">
+      <div style="font-family:'Baloo 2'; font-weight:700; font-size:16px; color:var(--ink-soft);">Bersiap-siap...</div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:120px; color:var(--merah);">3</div>
+    </div>`},
+
+  'host-04-gameplay': { view:'host', label:'H4. Gameplay — TV show', render: () => `
+    <div class="center-text" style="margin-bottom:6px;">
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:13px; letter-spacing:.05em; color:var(--ink-soft);">🪢 TARIK TAMBANG MATEMATIKA</div>
+    </div>
+    <div style="display:flex; justify-content:center; align-items:center; gap:28px; margin-bottom:4px;">
+      <div style="text-align:center;">
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:16px; color:var(--merah-deep);">🔴 TIM MERAH</div>
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:56px; line-height:1; color:var(--merah-deep);">340</div>
+      </div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:28px; color:var(--ink-soft);">—</div>
+      <div style="text-align:center;">
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:16px; color:var(--biru-deep);">🔵 TIM BIRU</div>
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:56px; line-height:1; color:var(--biru-deep);">320</div>
+      </div>
+    </div>
+    <div class="rope-track" style="height:26px;"><div class="rope-fill" style="width:56%;"></div><div class="rope-knot" style="left:56%; width:42px; height:42px; font-size:20px;">🪢</div></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 10px;">
+      <span class="pill merah">SOAL 7/10</span>
+      <span class="mono" style="background:var(--ink); color:#fff; padding:5px 14px; border-radius:999px; font-size:13px;">⏱ 00:07</span>
+    </div>
+    <div style="background:linear-gradient(160deg,var(--ink),#0E1420); border-radius:18px; padding:20px; color:#fff; text-align:center; margin-bottom:8px;">
+      <div style="font-size:11px; opacity:.7; font-family:'Space Mono'; text-transform:uppercase;">Soal untuk semua — siapa cepat & tepat, bantu timnya!</div>
+      <div style="font-family:'Baloo 2'; font-size:36px; font-weight:800; margin-top:4px;">15 × 4 = ?</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:18px; align-items:center;">
+      <div style="background:rgba(255,90,69,0.12); border:2px solid var(--merah); border-radius:14px; padding:10px; text-align:center;">
+        <div style="font-family:'Baloo 2'; font-weight:700; font-size:13px; color:var(--merah-deep);">🔴 Merah menjawab</div>
+      </div>
+      <div style="text-align:center; font-size:32px;">🧑‍🎓⚡🧑‍🎓</div>
+      <div style="background:rgba(61,123,255,0.12); border:2px solid var(--biru); border-radius:14px; padding:10px; text-align:center;">
+        <div style="font-family:'Baloo 2'; font-weight:700; font-size:13px; color:var(--biru-deep);">🔵 Biru menjawab</div>
+      </div>
+    </div>`},
+
+  'host-04b-boom': { view:'host', label:'H4b. Momen BOOM — jawaban benar', render: () => `
+    <div class="center-text" style="display:flex; flex-direction:column; justify-content:center; height:100%; position:relative;">
+      <span class="confetti-emoji" style="top:12%; left:12%; font-size:30px;">✨</span>
+      <span class="confetti-emoji" style="top:18%; right:14%; font-size:30px;">💥</span>
+      <span class="confetti-emoji" style="bottom:15%; left:20%; font-size:30px;">🎊</span>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:15px; color:var(--merah-deep); margin-bottom:6px;">👦 BUDI menjawab benar!</div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:64px; color:var(--merah-deep); letter-spacing:.02em;">BOOM!</div>
+      <div class="rope-track" style="height:26px; max-width:420px; margin:16px auto;"><div class="rope-fill" style="width:70%;"></div><div class="rope-knot" style="left:70%; width:42px; height:42px; font-size:20px;">🪢</div></div>
+      <div style="font-family:'Baloo 2'; font-weight:700; font-size:16px; color:var(--merah-deep);">Tali tertarik ke Tim Merah! +10 poin</div>
+    </div>`},
+
+  'host-05-disconnect': { view:'host', label:'H5. Notifikasi siswa terputus', render: () => `
+    <div class="toast" style="background:var(--merah-deep);">⚠️ Dimas terputus — skornya tetap aman</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:60px;">
+      <span class="pill merah">SOAL 6/10</span>
+      <span class="mono" style="background:var(--ink); color:#fff; padding:5px 14px; border-radius:999px; font-size:13px;">⏱ 00:12</span>
+    </div>
+    <div class="rope-track"><div class="rope-fill" style="width:45%;"></div><div class="rope-knot" style="left:45%;">🪢</div></div>`},
+
+  'host-06-pembahasan': { view:'host', label:'H6. Pembahasan setelah ronde', render: () => `
+    <div class="center-text">
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:20px; margin-bottom:14px;">📖 Pembahasan Soal 4</div>
+      <div style="background:#fff; border-radius:18px; padding:20px; max-width:460px; margin:0 auto; text-align:left;">
+        <div style="font-family:'Baloo 2'; font-weight:800; font-size:22px; margin-bottom:8px;">7² = 49</div>
+        <div style="font-size:13px; color:var(--ink-soft);">💡 7² artinya 7 × 7 = 49. Bisa juga dihitung 7+7+7+7+7+7+7.</div>
+      </div>
+      <div style="margin-top:16px; font-size:13px; color:var(--ink-soft);">Lanjut ke soal berikutnya dalam 5 detik...</div>
+    </div>`},
+
+  'host-07-selesai': { view:'host', label:'H7. Hasil akhir — perayaan', render: () => `
+    <div class="center-text" style="position:relative;">
+      <span class="confetti-emoji" style="top:0; left:10%;">🎊</span>
+      <span class="confetti-emoji" style="top:5%; right:14%;">✨</span>
+      <span class="confetti-emoji" style="top:20%; left:80%;">🎉</span>
+      <span class="confetti-emoji" style="top:15%; left:5%;">⭐</span>
+      <div style="font-family:'Baloo 2'; font-weight:700; font-size:16px; color:var(--ink-soft);">🎉 GAME SELESAI! 🎉</div>
+      <div style="font-size:64px; margin:6px 0;">🏆</div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:28px; color:var(--merah-deep);">TIM MERAH MENANG</div>
+      <div style="font-family:'Baloo 2'; font-weight:800; font-size:18px; margin:6px 0 18px;">128 POIN</div>
+      <div style="display:flex; justify-content:center; gap:18px; margin-bottom:10px;">
+        <div>🥇<div style="font-family:'Baloo 2'; font-weight:700; font-size:13px;">Budi</div></div>
+        <div>🥈<div style="font-family:'Baloo 2'; font-weight:700; font-size:13px;">Ani</div></div>
+        <div>🥉<div style="font-family:'Baloo 2'; font-weight:700; font-size:13px;">Dimas</div></div>
+      </div>
+      <div class="pill gold" style="font-size:15px; padding:8px 20px;">⭐ Semua siswa +XP</div>
+    </div>`},
+};
+
+const stage = document.getElementById('stage');
+const select = document.getElementById('stateSelect');
+let currentView = 'siswa';
+
+Object.entries(S).forEach(([key, val]) => {
+  const opt = document.createElement('option');
+  opt.value = key; opt.textContent = val.label;
+  select.appendChild(opt);
+});
+
+function renderFrame(key){
+  const s = S[key];
+  const inner = s.render();
+  if(s.view === 'siswa'){
+    stage.innerHTML = `<div class="phone"><div class="notch"></div><div class="screen">${inner}</div></div>`;
+  } else {
+    stage.innerHTML = `<div class="tv"><div class="tv-bezel"><div class="tv-screen">${inner}</div></div><div class="tv-stand"></div><div class="tv-base"></div><div class="screen-label">tampilan di proyektor / TV kelas</div></div>`;
+  }
+}
+
+function firstOfView(view){ return Object.keys(S).find(k => S[k].view === view); }
+
+document.querySelectorAll('.device-toggle button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.device-toggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentView = btn.dataset.view;
+    const key = firstOfView(currentView);
+    select.value = key;
+    renderFrame(key);
+  });
+});
+
+select.addEventListener('change', ()=>{
+  const key = select.value;
+  const view = S[key].view;
+  if(view !== currentView){
+    currentView = view;
+    document.querySelectorAll('.device-toggle button').forEach(b=>b.classList.toggle('active', b.dataset.view===view));
+  }
+  renderFrame(key);
+});
+
+select.value = 'siswa-01-kode';
+renderFrame('siswa-01-kode');
+</script>
+
+</body>
+</html>

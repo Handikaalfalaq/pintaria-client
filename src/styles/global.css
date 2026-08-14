@@ -1,0 +1,168 @@
+/* Design tokens diambil dari docs/pintaria-game-experience.html (prototype resmi) */
+:root {
+  --merah: #ff5a45;
+  --merah-deep: #e8391f;
+  --biru: #3d7bff;
+  --biru-deep: #1f56e8;
+  --gold: #ffc83d;
+  --gold-deep: #f0a500;
+  --hijau: #3ecf8e;
+  --hijau-deep: #1faa6e;
+  --ungu: #9b6bff;
+  --ungu-deep: #7a45e8;
+  --amber: #ffa53d;
+  --amber-deep: #e8850f;
+  --ink: #1b2a41;
+  --ink-soft: #5b6b84;
+  --cream: #fff8ec;
+  --shadow-pop: 0 10px 0 rgba(0, 0, 0, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(160deg, #ffe9c7 0%, #ffd9e8 45%, #d9e8ff 100%);
+  font-family: 'Fredoka', sans-serif;
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Baloo 2', sans-serif;
+}
+
+.mono {
+  font-family: 'Space Mono', monospace;
+}
+
+button {
+  font-family: inherit;
+}
+
+.btn-fun {
+  border: none;
+  cursor: pointer;
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  padding: 15px 20px;
+  border-radius: 16px;
+  color: #fff;
+  width: 100%;
+}
+.btn-fun.merah {
+  background: var(--merah);
+  box-shadow: var(--shadow-pop) var(--merah-deep);
+}
+.btn-fun.biru {
+  background: var(--biru);
+  box-shadow: 0 10px 0 var(--biru-deep);
+}
+.btn-fun.hijau {
+  background: var(--hijau);
+  box-shadow: 0 10px 0 var(--hijau-deep);
+}
+.btn-fun.gold {
+  background: var(--gold);
+  color: #6b4a00;
+  box-shadow: 0 10px 0 var(--gold-deep);
+}
+.btn-fun:active {
+  transform: translateY(6px);
+  box-shadow: 0 3px 0 currentColor;
+}
+.btn-fun:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  background: #fff;
+  border: 2.5px solid #e5d9c3;
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 13px 18px;
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 700;
+  width: 100%;
+  cursor: pointer;
+}
+
+.token-input {
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+  border: 3px dashed #e5b673;
+  border-radius: 16px;
+  padding: 16px 8px;
+  background: #fff;
+  color: var(--ink);
+  width: 100%;
+}
+
+.field-label {
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.text-input {
+  border: 2px solid #e5d9c3;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 15px;
+  width: 100%;
+}
+
+.error-text {
+  color: var(--merah-deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.center-text {
+  text-align: center;
+}
+
+.pill {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.pill.merah {
+  background: #ffe1db;
+  color: var(--merah-deep);
+}
+.pill.biru {
+  background: #dde9ff;
+  color: var(--biru-deep);
+}
+.pill.hijau {
+  background: #d6f7e7;
+  color: var(--hijau-deep);
+}
+.pill.gold {
+  background: #fff0cc;
+  color: var(--gold-deep);
+}
