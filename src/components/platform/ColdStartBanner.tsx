@@ -4,8 +4,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { SLOW_REQUEST_EVENT, REQUEST_SETTLED_EVENT } from '../../lib/api'
+import { useLanguage } from '../../context/LanguageContext'
 
 export function ColdStartBanner() {
+  const { t } = useLanguage()
   const [visible, setVisible] = useState(false)
   const countRef = useRef(0)
 
@@ -36,7 +38,7 @@ export function ColdStartBanner() {
       boxShadow: '0 10px 30px rgba(0,0,0,0.25)',
     }}>
       <span style={{ fontSize: 18, animation: 'pintaria-spin 1.2s linear infinite' }}>🪢</span>
-      Server sedang bangun dari mode tidur, mohon tunggu sebentar...
+      {t('coldStart.message')}
       <style>{`@keyframes pintaria-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
   )

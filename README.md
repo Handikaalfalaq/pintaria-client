@@ -1,67 +1,47 @@
 # Pintaria — Client
 
-Frontend (React + Vite + TypeScript) untuk **Pintaria**, platform game
-edukasi interaktif untuk siswa sekolah — dimulai dari game **Tarik Tambang
-Matematika**. Backend ada di repo terpisah:
+Frontend (React + Vite + TypeScript) for **Pintaria**, an interactive
+educational game platform for school students — starting with the **Math
+Tug of War** game. The backend lives in a separate repo:
 [pintaria-server](https://github.com/Handikaalfalaq/pintaria-server).
 
-Dokumen produk & teknis lengkap ada di [`docs/`](docs/):
+- [`docs/FRONTEND.md`](docs/FRONTEND.md) — frontend architecture, env vars, i18n, realtime sync (read this first)
+- [`docs/pintaria-game-experience.html`](docs/pintaria-game-experience.html) — gameplay UI prototype (open directly in a browser)
+- Product requirements, database schema, and the REST API contract live in the [pintaria-server](https://github.com/Handikaalfalaq/pintaria-server) repo's `docs/` folder
 
-- [`docs/PRD.md`](docs/PRD.md) — requirement produk & aturan gameplay (baca ini dulu)
-- [`docs/TECH_SPEC.md`](docs/TECH_SPEC.md) — struktur repo, konvensi kode, deployment
-- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) — kontrak REST API
-- [`docs/pintaria-game-experience.html`](docs/pintaria-game-experience.html) — prototype UI gameplay (buka langsung di browser)
+## Running
 
-## Struktur
-
-```
-pintaria-client/
-├── docs/            dokumen produk & teknis (referensi, sama dengan pintaria-server)
-└── src/
-    ├── components/
-    │   ├── platform/        komponen dashboard/manajemen (login, admin, guru)
-    │   └── games/
-    │       └── tarik-tambang/   komponen spesifik game ini, terisolasi
-    ├── pages/
-    ├── hooks/
-    ├── lib/
-    │   ├── api.ts           klien REST ke Spring Boot
-    │   ├── gameApi.ts       klien REST khusus endpoint game
-    │   └── realtime.ts      klien Supabase Realtime
-    └── styles/
-```
-
-## Menjalankan
-
-Prasyarat: Node.js 20+.
+Prerequisites: Node.js 20+.
 
 ```bash
-cp .env.example .env # isi VITE_API_BASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+cp .env.example .env # fill in VITE_API_BASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
 npm install
 npm run dev
 ```
 
-Buka `http://localhost:5173`.
+Open `http://localhost:5173`.
 
-## Alur Branch
+## Branch Flow
 
-`init` → `dev` → `prod`. Perubahan baru masuk lewat `init`, di-merge ke
-`dev` untuk staging, lalu `dev` di-merge ke `prod` untuk rilis.
+`init` → `dev` → `prod`. New changes land on `init`, get merged into `dev`
+for staging, then `dev` gets merged into `prod` for release.
 
-## Status Implementasi
+## Implementation Status
 
-Sudah **diuji end-to-end sungguhan** (bukan cuma `npm run build`) — login,
-seluruh halaman CRUD admin, alur buat sesi → join → gameplay → hasil sudah
-diverifikasi jalan lewat klik langsung di browser melawan backend asli.
+Verified clean with `npx tsc --noEmit` and `npm run build` — not yet run
+end-to-end against a real Supabase project + deployed backend (needs real
+credentials).
 
-**Selesai:**
-- Landing, login (+ auto-refresh sesi saat reload), alur join token siswa lengkap
-- Gameplay HP siswa mode personal & Sharing/Bergiliran, layar host TV dengan rope visual (2 tim) & progress bar (>2 tim), notifikasi live join/disconnect/reconnect, penugasan tim manual dengan peringatan keadilan jumlah anggota
-- Realtime lewat Supabase Postgres Changes dengan token JWT berskop `sesi_id`
-- Dashboard dengan menu sesuai role, CRUD guru/kelas/siswa/mapel/bank soal/paket soal, import Excel dengan preview-sebelum-commit, leaderboard individu/tim, audit log, manajemen sekolah (Super Admin), buat sesi (acak atau dari paket soal) & riwayat sesi
-- Loading state cold-start Render
+**Done:**
+- Landing page, login (+ auto session refresh on reload), full student token-join flow with every state described in the server repo's `docs/PRD.md` §5.6
+- Student-phone gameplay in personal mode (`components/games/tug-of-war/StudentGameplay.tsx`) and Sharing/Take-turns mode (`StudentGameplaySharing.tsx`), host TV screen (`pages/teacher/HostGameSessionPage.tsx`) with a rope visual (2 teams) & progress bars (>2 teams), live join/disconnect/reconnect notifications via Supabase Presence, manual team assignment in the lobby with a team-size fairness warning
+- Realtime via Supabase Postgres Changes with a JWT token scoped to `game_session_id`
+- Dashboard with a role-based menu, teacher/class-group/student/subject/question-bank/question-set CRUD, Excel import (teachers, students, question bank) with preview-before-commit, individual/team leaderboard, audit log, school management (Super Admin), create game session (random or from a question set) & game session history
+- Login & join-token rate limiting handled server-side, surfaced in the UI
+- Render cold-start loading state (`ColdStartBanner`)
+- EN/ID language toggle (see `docs/FRONTEND.md` §5)
 
-**Belum:**
-- UI upload foto profil/siswa belum terhubung ke halaman manajemen
-- Onboarding checklist (`docs/PRD.md` §15)
-- Belum pernah dites melawan Supabase Realtime sungguhan (perlu kredensial project asli) — testing lokal pakai URL Supabase placeholder, jadi realtime sync belum terverifikasi (fallback polling & reconnect UI sudah, tapi live sync antar device belum)
+**Not yet done / known gaps:**
+- Profile/student photo upload UI isn't wired up to the management pages yet
+- Onboarding checklist
+- Never tested live against a real Supabase Realtime project (needs real credentials) — local testing uses the local Supabase CLI stack

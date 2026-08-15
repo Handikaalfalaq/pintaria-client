@@ -1,17 +1,17 @@
-// Klien Supabase Realtime — lihat docs/TECH_SPEC.md §6 dan
-// docs/DATABASE_SCHEMA.md §8, docs/supabase/migrations/0017_rls_extended.sql.
+// Supabase Realtime client — see docs/TECH_SPEC.md §6 and
+// docs/DATABASE_SCHEMA.md §8, backend/src/main/resources/db/migration.
 //
-// Prinsip: Spring Boot menulis lewat REST API, Supabase Postgres Changes
-// menyiarkan perubahan baris ke klien yang subscribe. Siswa tidak login
-// lewat Supabase Auth (PRD §17.3), jadi backend menerbitkan JWT pendek
-// berklaim `sesi_id` (bukan anon key polos) — dipakai di sini lewat opsi
-// `accessToken` supaya RLS bisa membatasi Postgres Changes hanya ke baris
-// milik sesi yang sedang diikuti device ini.
+// Principle: Spring Boot writes via the REST API, Supabase Postgres Changes
+// broadcasts row changes to subscribed clients. Students don't log in via
+// Supabase Auth (PRD §17.3), so the backend issues a short-lived JWT carrying
+// a `game_session_id` claim (not the plain anon key) — used here via the
+// `accessToken` option so RLS can restrict Postgres Changes to only the rows
+// belonging to the game session this device is currently following.
 //
-// Presence dipakai untuk notifikasi disconnect/reconnect (PRD §5.5): HP
-// siswa "track" dirinya sendiri di channel sesi, host subscribe ke event
-// join/leave presence itu untuk menampilkan toast "⚠️ X terputus" / "🟢 X
-// kembali" — lihat docs/pintaria-game-experience.html state H5.
+// Presence is used for disconnect/reconnect notifications (PRD §5.5): the
+// student's phone "tracks" itself on the game session channel, the host
+// subscribes to that channel's join/leave presence events to show a toast
+// "⚠️ X disconnected" / "🟢 X back" — see docs/pintaria-game-experience.html state H5.
 
 import { createClient, type RealtimePostgresChangesPayload, type RealtimeChannel } from '@supabase/supabase-js'
 
@@ -28,42 +28,42 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   accessToken: async () => currentRealtimeToken ?? supabaseAnonKey,
 })
 
-const GAMEPLAY_TABLES = ['sesi_game', 'sesi_team', 'sesi_peserta'] as const
+const GAMEPLAY_TABLES = ['game_session', 'game_session_team', 'game_session_participant'] as const
 type GameplayTable = (typeof GAMEPLAY_TABLES)[number]
 
-export type PresenceInfo = { sesiPesertaId: string; nama: string }
+export type PresenceInfo = { gameSessionParticipantId: string; name: string }
 export type ChannelStatus = 'SUBSCRIBED' | 'CLOSED' | 'CHANNEL_ERROR' | 'TIMED_OUT'
 
 type SubscribeOptions = {
   onChange?: (table: GameplayTable, payload: RealtimePostgresChangesPayload<Record<string, unknown>>) => void
   onStatus?: (status: ChannelStatus) => void
-  /** Diisi kalau device ini (HP siswa) mau "track" dirinya sendiri untuk presence. */
+  /** Set when this device (a student's phone) wants to "track" itself for presence. */
   trackSelf?: PresenceInfo
-  onPresenceSync?: (peserta: PresenceInfo[]) => void
-  onPresenceJoin?: (peserta: PresenceInfo) => void
-  onPresenceLeave?: (peserta: PresenceInfo) => void
+  onPresenceSync?: (participants: PresenceInfo[]) => void
+  onPresenceJoin?: (participant: PresenceInfo) => void
+  onPresenceLeave?: (participant: PresenceInfo) => void
 }
 
 /**
- * Subscribe ke perubahan baris untuk satu `sesi_id`, di tabel-tabel
- * gameplay generik (docs/DATABASE_SCHEMA.md §3, §8). Dipakai baik oleh
- * device host maupun HP siswa (PRD §6A.6) — semua klien membaca state yang
- * sama dari database, tidak ada yang menghitung skor sendiri.
+ * Subscribes to row changes for a single `game_session_id`, across the
+ * generic gameplay tables (docs/DATABASE_SCHEMA.md §3, §8). Used by both the
+ * host device and student phones (PRD §6A.6) — every client reads the same
+ * state from the database, none of them compute scores themselves.
  *
- * Reconnect (PRD §5.5) = panggil ulang fungsi ini + fetch state terkini
- * lewat REST API; tidak ada mekanisme "replay event" khusus.
+ * Reconnect (PRD §5.5) = call this function again + fetch the current state
+ * via the REST API; there's no dedicated "replay events" mechanism.
  */
-export function subscribeSesiRealtime(sesiId: string, realtimeToken: string, options: SubscribeOptions) {
+export function subscribeGameSessionRealtime(gameSessionId: string, realtimeToken: string, options: SubscribeOptions) {
   setRealtimeToken(realtimeToken)
-  const channel: RealtimeChannel = supabase.channel(`sesi:${sesiId}`, {
-    config: { presence: { key: options.trackSelf?.sesiPesertaId ?? crypto.randomUUID() } },
+  const channel: RealtimeChannel = supabase.channel(`game-session:${gameSessionId}`, {
+    config: { presence: { key: options.trackSelf?.gameSessionParticipantId ?? crypto.randomUUID() } },
   })
 
   if (options.onChange) {
     for (const table of GAMEPLAY_TABLES) {
       channel.on(
         'postgres_changes',
-        { event: '*', schema: 'public', table, filter: table === 'sesi_game' ? `id=eq.${sesiId}` : `sesi_id=eq.${sesiId}` },
+        { event: '*', schema: 'public', table, filter: table === 'game_session' ? `id=eq.${gameSessionId}` : `game_session_id=eq.${gameSessionId}` },
         (payload) => options.onChange!(table, payload),
       )
     }

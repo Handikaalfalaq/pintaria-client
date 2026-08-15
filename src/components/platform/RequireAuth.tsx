@@ -1,12 +1,14 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useLanguage } from '../../context/LanguageContext'
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
-  const { pengguna, bootstrapping } = useAuth()
+  const { schoolUser, bootstrapping } = useAuth()
+  const { t } = useLanguage()
   if (bootstrapping) {
-    return <div className="center-text" style={{ marginTop: 80 }}>Memuat...</div>
+    return <div className="center-text" style={{ marginTop: 80 }}>{t('common.loading')}</div>
   }
-  if (!pengguna) {
+  if (!schoolUser) {
     return <Navigate to="/login" replace />
   }
   return <>{children}</>

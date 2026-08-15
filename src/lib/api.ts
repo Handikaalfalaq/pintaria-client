@@ -1,8 +1,8 @@
-// Klien REST ke Spring Boot — lihat docs/TECH_SPEC.md §1, §5.
+// REST client for Spring Boot — see docs/TECH_SPEC.md §1, §5.
 //
-// Access token disimpan di memory (bukan localStorage) untuk mitigasi XSS
-// (docs/TECH_SPEC.md §5). Refresh token dikelola lewat httpOnly cookie oleh
-// backend, jadi tidak pernah disentuh dari JavaScript di sini.
+// The access token is kept in memory (not localStorage) to mitigate XSS
+// (docs/TECH_SPEC.md §5). The refresh token is managed via an httpOnly
+// cookie by the backend, so it's never touched from JavaScript here.
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 
@@ -36,16 +36,16 @@ type ApiResponse<T> = {
   meta?: { page: number; size: number; total: number }
 }
 
-// Cold start Render free tier (PRD §4): kalau request pertama lambat
-// (>3 detik), beri tahu UI lewat custom event supaya bisa tampilkan
-// "server sedang bangun dari mode tidur" alih-alih layar kosong diam.
+// Render free-tier cold start (PRD §4): if the first request is slow
+// (>3 seconds), notify the UI via a custom event so it can show
+// "server is waking up from sleep mode" instead of a silent blank screen.
 export const SLOW_REQUEST_EVENT = 'pintaria:slow-request'
 export const REQUEST_SETTLED_EVENT = 'pintaria:request-settled'
 const SLOW_REQUEST_THRESHOLD_MS = 3000
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  // FormData: biarkan browser set Content-Type (perlu boundary multipart otomatis).
+  // FormData: let the browser set Content-Type (needs an automatic multipart boundary).
   if (!(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
@@ -64,7 +64,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       headers,
-      credentials: 'include', // kirim httpOnly refresh cookie (TECH_SPEC §5)
+      credentials: 'include', // send the httpOnly refresh cookie (TECH_SPEC §5)
     })
   } finally {
     clearTimeout(slowTimer)

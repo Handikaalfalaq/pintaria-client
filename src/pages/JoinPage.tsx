@@ -1,225 +1,222 @@
-// Alur join siswa lewat token — docs/PRD.md §5.2, §5.6. Generik lintas
-// game (sesi_game generik — DATABASE_SCHEMA.md §3): halaman ini hanya
-// menangani token+pilih nama, lalu menyerahkan ke komponen game spesifik
-// (components/games/tarik-tambang/SiswaGameplay*) — TECH_SPEC §4.
+// Student join flow via token — docs/PRD.md §5.2, §5.6. Generic across
+// games (game_session is generic — DATABASE_SCHEMA.md §3): this page only
+// handles token+name selection, then hands off to the game-specific
+// component (components/games/tug-of-war/StudentGameplay*) — TECH_SPEC §4.
 //
-// Mode Sharing/Bergiliran (docs/PRD.md §5.3.1): kalau sesi dibuat dengan
-// mode_device='sharing', setelah join pertama device menawarkan "tambah
-// teman" (siswa lain pilih nama di device yang sama) sebelum mulai main
-// bareng lewat SiswaGameplaySharing.
+// Sharing/Take-turns mode (docs/PRD.md §5.3.1): if the game session was
+// created with mode_device='sharing', after the first join this device offers
+// "add a friend" (another student picks their name on the same device)
+// before starting to play together via StudentGameplaySharing.
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, ApiError } from '../lib/api'
-import { SiswaGameplay } from '../components/games/tarik-tambang/SiswaGameplay'
-import { SiswaGameplaySharing, type RosterMember } from '../components/games/tarik-tambang/SiswaGameplaySharing'
-
-type SesiStatus = 'menunggu' | 'berlangsung' | 'selesai'
-
-type SesiInfo = { sesiId: string; namaKelas: string; status: SesiStatus; modeDevice: string | null }
-type SiswaOption = { siswaId: string; nama: string; sudahDipakai: boolean }
-type JoinResult = { sesiPesertaId: string; teamId: string | null; namaTeam: string | null; realtimeToken: string }
+import { ApiError } from '../lib/api'
+import { gameApi, type GameSessionPublicInfo, type StudentOption, type JoinResult } from '../lib/gameApi'
+import { StudentGameplay } from '../components/games/tug-of-war/StudentGameplay'
+import { StudentGameplaySharing, type RosterMember } from '../components/games/tug-of-war/StudentGameplaySharing'
+import { useLanguage } from '../context/LanguageContext'
 
 type Step =
-  | { kind: 'kode' }
-  | { kind: 'loading-validasi' }
-  | { kind: 'kode-salah' }
-  | { kind: 'sudah-berakhir' }
-  | { kind: 'sudah-dimulai' } // status berlangsung — tidak menerima peserta baru (PRD §6A.4)
-  | { kind: 'pilih-nama'; sesi: SesiInfo; siswaList: SiswaOption[]; roster: RosterMember[] }
-  | { kind: 'nama-dipakai'; sesi: SesiInfo; siswaList: SiswaOption[]; roster: RosterMember[] }
-  | { kind: 'kumpul-teman'; sesi: SesiInfo; roster: RosterMember[]; realtimeToken: string }
-  | { kind: 'gameplay'; sesi: SesiInfo; namaSiswa: string; join: JoinResult }
-  | { kind: 'gameplay-sharing'; sesi: SesiInfo; roster: RosterMember[]; realtimeToken: string }
+  | { kind: 'code' }
+  | { kind: 'loading-validation' }
+  | { kind: 'wrong-code' }
+  | { kind: 'already-ended' }
+  | { kind: 'already-started' } // status in_progress — not accepting new participants (PRD §6A.4)
+  | { kind: 'pick-name'; gameSession: GameSessionPublicInfo; studentList: StudentOption[]; roster: RosterMember[] }
+  | { kind: 'name-taken'; gameSession: GameSessionPublicInfo; studentList: StudentOption[]; roster: RosterMember[] }
+  | { kind: 'gather-friends'; gameSession: GameSessionPublicInfo; roster: RosterMember[]; realtimeToken: string }
+  | { kind: 'gameplay'; gameSession: GameSessionPublicInfo; studentName: string; join: JoinResult }
+  | { kind: 'gameplay-sharing'; gameSession: GameSessionPublicInfo; roster: RosterMember[]; realtimeToken: string }
 
 export function JoinPage() {
+  const { t } = useLanguage()
   const [token, setToken] = useState('')
-  const [step, setStep] = useState<Step>({ kind: 'kode' })
+  const [step, setStep] = useState<Step>({ kind: 'code' })
 
   const submitToken = async () => {
     const trimmed = token.trim().toUpperCase()
     if (!trimmed) return
-    setStep({ kind: 'loading-validasi' })
+    setStep({ kind: 'loading-validation' })
     try {
-      const sesi = await api.get<SesiInfo>(`/sesi/${trimmed}`)
-      if (sesi.status === 'selesai') {
-        setStep({ kind: 'sudah-berakhir' })
+      const gameSession = await gameApi.publicInfo(trimmed)
+      if (gameSession.status === 'finished') {
+        setStep({ kind: 'already-ended' })
         return
       }
-      if (sesi.status === 'berlangsung') {
-        setStep({ kind: 'sudah-dimulai' })
+      if (gameSession.status === 'in_progress') {
+        setStep({ kind: 'already-started' })
         return
       }
-      const siswaList = await api.get<SiswaOption[]>(`/sesi/${trimmed}/siswa-list`)
-      setStep({ kind: 'pilih-nama', sesi, siswaList, roster: [] })
+      const studentList = await gameApi.studentList(trimmed)
+      setStep({ kind: 'pick-name', gameSession, studentList, roster: [] })
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        setStep({ kind: 'kode-salah' })
+        setStep({ kind: 'wrong-code' })
       } else {
-        setStep({ kind: 'kode-salah' })
+        setStep({ kind: 'wrong-code' })
       }
     }
   }
 
-  const pilihNama = async (sesi: SesiInfo, siswaList: SiswaOption[], roster: RosterMember[], siswa: SiswaOption) => {
-    if (siswa.sudahDipakai) return
+  const pickName = async (gameSession: GameSessionPublicInfo, studentList: StudentOption[], roster: RosterMember[], student: StudentOption) => {
+    if (student.alreadyJoined) return
     try {
-      const join = await api.post<JoinResult>(`/sesi/${token.trim().toUpperCase()}/join`, { siswaId: siswa.siswaId })
-      if (sesi.modeDevice === 'sharing') {
-        const rosterBaru = [...roster, { sesiPesertaId: join.sesiPesertaId, nama: siswa.nama, teamId: join.teamId, namaTeam: join.namaTeam }]
-        setStep({ kind: 'kumpul-teman', sesi, roster: rosterBaru, realtimeToken: join.realtimeToken })
+      const join = await gameApi.join(token.trim().toUpperCase(), student.studentId)
+      if (gameSession.modeDevice === 'sharing') {
+        const newRoster = [...roster, { gameSessionParticipantId: join.gameSessionParticipantId, name: student.name, teamId: join.teamId, nameTeam: join.nameTeam }]
+        setStep({ kind: 'gather-friends', gameSession, roster: newRoster, realtimeToken: join.realtimeToken })
       } else {
-        setStep({ kind: 'gameplay', sesi, namaSiswa: siswa.nama, join })
+        setStep({ kind: 'gameplay', gameSession, studentName: student.name, join })
       }
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'NAMA_SUDAH_DIPAKAI') {
-        setStep({ kind: 'nama-dipakai', sesi, siswaList, roster })
+      if (err instanceof ApiError && err.code === 'ALREADY_JOINED') {
+        setStep({ kind: 'name-taken', gameSession, studentList, roster })
       }
     }
   }
 
-  const tambahTeman = async (sesi: SesiInfo, roster: RosterMember[]) => {
-    const siswaList = await api.get<SiswaOption[]>(`/sesi/${token.trim().toUpperCase()}/siswa-list`)
-    setStep({ kind: 'pilih-nama', sesi, siswaList, roster })
+  const addFriend = async (gameSession: GameSessionPublicInfo, roster: RosterMember[]) => {
+    const studentList = await gameApi.studentList(token.trim().toUpperCase())
+    setStep({ kind: 'pick-name', gameSession, studentList, roster })
   }
 
-  const mulaiMainBareng = (sesi: SesiInfo, roster: RosterMember[], realtimeToken: string) => {
-    setStep({ kind: 'gameplay-sharing', sesi, roster, realtimeToken })
+  const startPlayingTogether = (gameSession: GameSessionPublicInfo, roster: RosterMember[], realtimeToken: string) => {
+    setStep({ kind: 'gameplay-sharing', gameSession, roster, realtimeToken })
   }
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div className="phone-shell" style={{ background: '#fff', borderRadius: 24, padding: '32px 26px', maxWidth: 340, width: '100%', minHeight: 420, display: 'flex', flexDirection: 'column', boxShadow: '0 20px 50px rgba(0,0,0,0.12)' }}>
-        {step.kind === 'kode' && (
+        {step.kind === 'code' && (
           <div className="center-text" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
             <div style={{ fontSize: 40 }}>🎮</div>
-            <h2 style={{ margin: 0 }}>Yuk gabung main!</h2>
-            <p style={{ color: 'var(--ink-soft)', margin: '0 0 8px', fontSize: 13.5 }}>Masukkan kode dari layar depan kelas</p>
+            <h2 style={{ margin: 0 }}>{t('join.title')}</h2>
+            <p style={{ color: 'var(--ink-soft)', margin: '0 0 8px', fontSize: 13.5 }}>{t('join.subtitle')}</p>
             <input
               className="token-input"
-              placeholder="KODE"
+              placeholder={t('join.codePlaceholder')}
               maxLength={7}
               value={token}
               onChange={(e) => setToken(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && submitToken()}
             />
             <button className="btn-fun merah" onClick={submitToken} disabled={!token.trim()}>
-              Gabung! 🚀
+              {t('join.joinButton')}
             </button>
           </div>
         )}
 
-        {step.kind === 'loading-validasi' && (
+        {step.kind === 'loading-validation' && (
           <div className="center-text" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
             <div style={{ fontSize: 44 }}>🪢</div>
-            <h3 style={{ margin: 0 }}>Sebentar ya...</h3>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13 }}>Mengecek kode kamu</p>
+            <h3 style={{ margin: 0 }}>{t('join.checkingTitle')}</h3>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 13 }}>{t('join.checkingBody')}</p>
           </div>
         )}
 
-        {step.kind === 'kode-salah' && (
+        {step.kind === 'wrong-code' && (
           <div className="center-text" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
             <div style={{ fontSize: 44 }}>🤔</div>
-            <h3 style={{ margin: 0 }}>Kode tidak ditemukan</h3>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>Coba tanya lagi kodenya ke gurumu ya</p>
-            <button className="btn-fun merah" onClick={() => setStep({ kind: 'kode' })}>Coba Lagi</button>
+            <h3 style={{ margin: 0 }}>{t('join.wrongCodeTitle')}</h3>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>{t('join.wrongCodeBody')}</p>
+            <button className="btn-fun merah" onClick={() => setStep({ kind: 'code' })}>{t('join.retry')}</button>
           </div>
         )}
 
-        {step.kind === 'sudah-berakhir' && (
+        {step.kind === 'already-ended' && (
           <div className="center-text" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
             <div style={{ fontSize: 44 }}>🌙</div>
-            <h3 style={{ margin: 0 }}>Sesi ini sudah selesai</h3>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>Kode ini sudah tidak berlaku. Minta kode baru ke gurumu.</p>
+            <h3 style={{ margin: 0 }}>{t('join.endedTitle')}</h3>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>{t('join.endedBody')}</p>
           </div>
         )}
 
-        {step.kind === 'sudah-dimulai' && (
+        {step.kind === 'already-started' && (
           <div className="center-text" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
             <div style={{ fontSize: 44 }}>🚦</div>
-            <h3 style={{ margin: 0 }}>Sesi sudah dimulai</h3>
-            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>Tanya guru untuk sesi berikutnya ya.</p>
+            <h3 style={{ margin: 0 }}>{t('join.startedTitle')}</h3>
+            <p style={{ color: 'var(--ink-soft)', fontSize: 13.5 }}>{t('join.startedBody')}</p>
           </div>
         )}
 
-        {(step.kind === 'pilih-nama' || step.kind === 'nama-dipakai') && (
+        {(step.kind === 'pick-name' || step.kind === 'name-taken') && (
           <>
             <div style={{ fontSize: 11, fontFamily: 'Space Mono, monospace', color: 'var(--ink-soft)', textTransform: 'uppercase', marginBottom: 8 }}>
-              Langkah 2 dari 2
+              {t('join.step2of2')}
             </div>
-            <h3 style={{ margin: '0 0 4px' }}>Kamu yang mana?</h3>
+            <h3 style={{ margin: '0 0 4px' }}>{t('join.pickNameTitle')}</h3>
             <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 14px' }}>
-              Pilih namamu dari daftar kelas {step.sesi.namaKelas}
+              {t('join.pickNameSubtitle', { className: step.gameSession.nameClassGroup })}
             </p>
-            {step.kind === 'nama-dipakai' && (
+            {step.kind === 'name-taken' && (
               <p className="error-text" style={{ marginTop: -6, marginBottom: 10 }}>
-                Sepertinya temanmu sudah menggunakan nama ini. Pilih nama lain ya.
+                {t('join.nameTakenBody')}
               </p>
             )}
             <div style={{ flex: 1, overflow: 'auto' }}>
-              {step.siswaList.map((s) => (
+              {step.studentList.map((s) => (
                 <div
-                  key={s.siswaId}
+                  key={s.studentId}
                   className="siswa-card"
                   role="button"
                   tabIndex={0}
-                  onClick={() => pilihNama(step.sesi, step.siswaList, step.roster, s)}
+                  onClick={() => pickName(step.gameSession, step.studentList, step.roster, s)}
                   style={{
                     display: 'flex', alignItems: 'center', gap: 12, background: '#fff', borderRadius: 16,
                     padding: '12px 14px', marginBottom: 8, fontFamily: 'Baloo 2, sans-serif', fontWeight: 700,
-                    fontSize: 15, border: '2px solid #F0E6D2', cursor: s.sudahDipakai ? 'not-allowed' : 'pointer',
-                    opacity: s.sudahDipakai ? 0.4 : 1,
+                    fontSize: 15, border: '2px solid #F0E6D2', cursor: s.alreadyJoined ? 'not-allowed' : 'pointer',
+                    opacity: s.alreadyJoined ? 0.4 : 1,
                   }}
                 >
-                  {s.nama}
-                  {s.sudahDipakai && <span className="pill merah" style={{ marginLeft: 'auto' }}>Sudah dipakai</span>}
+                  {s.name}
+                  {s.alreadyJoined && <span className="pill merah" style={{ marginLeft: 'auto' }}>{t('join.alreadyTaken')}</span>}
                 </div>
               ))}
             </div>
           </>
         )}
 
-        {step.kind === 'kumpul-teman' && (
+        {step.kind === 'gather-friends' && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
             <div className="center-text">
               <div style={{ fontSize: 36 }}>✅</div>
-              <h3 style={{ margin: '4px 0' }}>Device ini dipakai bareng</h3>
+              <h3 style={{ margin: '4px 0' }}>{t('join.sharedDeviceTitle')}</h3>
             </div>
             <div style={{ background: '#fff', borderRadius: 14, padding: 12 }}>
               {step.roster.map((r) => (
-                <div key={r.sesiPesertaId} style={{ padding: '4px 0', fontFamily: 'Baloo 2, sans-serif', fontWeight: 700, fontSize: 14 }}>
-                  {r.nama} {r.namaTeam && <span style={{ color: 'var(--ink-soft)', fontWeight: 400, fontSize: 12 }}>({r.namaTeam})</span>}
+                <div key={r.gameSessionParticipantId} style={{ padding: '4px 0', fontFamily: 'Baloo 2, sans-serif', fontWeight: 700, fontSize: 14 }}>
+                  {r.name} {r.nameTeam && <span style={{ color: 'var(--ink-soft)', fontWeight: 400, fontSize: 12 }}>({r.nameTeam})</span>}
                 </div>
               ))}
             </div>
-            <button className="btn-outline" onClick={() => tambahTeman(step.sesi, step.roster)}>+ Tambah Teman Lagi</button>
-            <button className="btn-fun merah" onClick={() => mulaiMainBareng(step.sesi, step.roster, step.realtimeToken)}>Selesai, Main Bareng! 🚀</button>
+            <button className="btn-outline" onClick={() => addFriend(step.gameSession, step.roster)}>{t('join.addFriend')}</button>
+            <button className="btn-fun merah" onClick={() => startPlayingTogether(step.gameSession, step.roster, step.realtimeToken)}>{t('join.startPlayingTogether')}</button>
           </div>
         )}
 
         {step.kind === 'gameplay' && (
-          <SiswaGameplay
+          <StudentGameplay
             token={token.trim().toUpperCase()}
-            sesiId={step.sesi.sesiId}
-            sesiPesertaId={step.join.sesiPesertaId}
-            namaSiswa={step.namaSiswa}
+            gameSessionId={step.gameSession.gameSessionId}
+            gameSessionParticipantId={step.join.gameSessionParticipantId}
+            studentName={step.studentName}
             initialTeamId={step.join.teamId}
-            initialNamaTeam={step.join.namaTeam}
+            initialNameTeam={step.join.nameTeam}
             realtimeToken={step.join.realtimeToken}
           />
         )}
 
         {step.kind === 'gameplay-sharing' && (
-          <SiswaGameplaySharing
+          <StudentGameplaySharing
             token={token.trim().toUpperCase()}
-            sesiId={step.sesi.sesiId}
+            gameSessionId={step.gameSession.gameSessionId}
             roster={step.roster}
             realtimeToken={step.realtimeToken}
           />
         )}
 
         <p className="center-text" style={{ marginTop: 14, fontSize: 12 }}>
-          <Link to="/" style={{ color: 'var(--ink-soft)' }}>&larr; Kembali</Link>
+          <Link to="/" style={{ color: 'var(--ink-soft)' }}>{t('common.back')}</Link>
         </p>
       </div>
     </div>

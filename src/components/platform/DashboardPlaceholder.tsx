@@ -1,42 +1,46 @@
-// Dashboard pasca-login — menu navigasi disesuaikan role (docs/PRD.md §7).
+// Post-login dashboard — nav menu adjusts per role (docs/PRD.md §7).
 
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-
-const MENU_SEKOLAH = [
-  { to: '/guru/sesi', label: '🪢 Sesi Game', desc: 'Buat & kelola sesi Tarik Tambang Matematika' },
-  { to: '/guru/leaderboard', label: '🏆 Peringkat', desc: 'Riwayat & peringkat individu/tim per kelas' },
-  { to: '/sekolah/guru', label: '👨‍🏫 Guru', desc: 'Kelola akun guru/kepsek/wakepsek' },
-  { to: '/sekolah/kelas', label: '🏫 Kelas', desc: 'Kelola kelas & wali kelas' },
-  { to: '/sekolah/siswa', label: '🧒 Siswa', desc: 'Data siswa lintas kelas' },
-  { to: '/sekolah/mapel', label: '📚 Mapel', desc: 'Kelola mata pelajaran' },
-  { to: '/sekolah/bank-soal', label: '📝 Bank Soal', desc: 'Kelola soal bank soal' },
-  { to: '/sekolah/paket-soal', label: '📦 Paket Soal', desc: 'Kelompokkan soal + jadwal per kelas' },
-  { to: '/sekolah/audit-log', label: '📋 Audit Log', desc: 'Riwayat aktivitas administratif' },
-]
-
-const MENU_SUPER_ADMIN = [
-  { to: '/superadmin/sekolah', label: '🏢 Sekolah', desc: 'Daftarkan & kelola akun sekolah' },
-  { to: '/sekolah/bank-soal', label: '📝 Bank Soal Global', desc: 'Soal lintas sekolah per jenjang' },
-]
+import { useLanguage } from '../../context/LanguageContext'
 
 export function DashboardPlaceholder() {
-  const { pengguna, logout } = useAuth()
+  const { schoolUser, logout } = useAuth()
+  const { t } = useLanguage()
 
-  if (!pengguna) {
-    return <p className="center-text">Kamu belum login.</p>
+  const MENU_SCHOOL = [
+    { to: '/teacher/game-session', label: t('dashboard.menu.gameSession'), desc: t('dashboard.menu.gameSessionDesc') },
+    { to: '/teacher/leaderboard', label: t('dashboard.menu.leaderboard'), desc: t('dashboard.menu.leaderboardDesc') },
+    { to: '/school/teacher', label: t('dashboard.menu.teacher'), desc: t('dashboard.menu.teacherDesc') },
+    { to: '/school/class-group', label: t('dashboard.menu.classGroup'), desc: t('dashboard.menu.classGroupDesc') },
+    { to: '/school/student', label: t('dashboard.menu.student'), desc: t('dashboard.menu.studentDesc') },
+    { to: '/school/subject', label: t('dashboard.menu.subject'), desc: t('dashboard.menu.subjectDesc') },
+    { to: '/school/question-bank', label: t('dashboard.menu.questionBank'), desc: t('dashboard.menu.questionBankDesc') },
+    { to: '/school/question-set', label: t('dashboard.menu.questionSet'), desc: t('dashboard.menu.questionSetDesc') },
+    { to: '/school/audit-log', label: t('dashboard.menu.auditLog'), desc: t('dashboard.menu.auditLogDesc') },
+  ]
+
+  const MENU_SUPER_ADMIN = [
+    { to: '/superadmin/school', label: t('dashboard.menu.school'), desc: t('dashboard.menu.schoolDesc') },
+    { to: '/school/question-bank', label: t('dashboard.menu.questionBankGlobal'), desc: t('dashboard.menu.questionBankGlobalDesc') },
+  ]
+
+  if (!schoolUser) {
+    return <p className="center-text">{t('dashboard.notLoggedIn')}</p>
   }
 
-  const menu = pengguna.role === 'super_admin' ? MENU_SUPER_ADMIN : MENU_SEKOLAH
+  const menu = schoolUser.role === 'super_admin' ? MENU_SUPER_ADMIN : MENU_SCHOOL
 
   return (
     <div style={{ maxWidth: 720, margin: '50px auto', padding: '0 20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
-          <h2 style={{ margin: 0 }}>Halo, {pengguna.nama} 👋</h2>
-          <p style={{ color: 'var(--ink-soft)', margin: '4px 0 0' }}>Role: <strong>{pengguna.role}</strong></p>
+          <h2 style={{ margin: 0 }}>{t('dashboard.greeting', { name: schoolUser.name })}</h2>
+          <p style={{ color: 'var(--ink-soft)', margin: '4px 0 0' }}>{t('dashboard.roleLabel')} <strong>{schoolUser.role}</strong></p>
         </div>
-        <button className="btn-outline" style={{ width: 'auto', padding: '10px 16px' }} onClick={logout}>Logout</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn-outline" style={{ width: 'auto', padding: '10px 16px' }} onClick={logout}>{t('dashboard.logout')}</button>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14 }}>

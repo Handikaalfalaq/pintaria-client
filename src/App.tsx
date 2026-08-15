@@ -5,45 +5,47 @@ import { LoginPage } from './pages/LoginPage'
 import { JoinPage } from './pages/JoinPage'
 import { DashboardPlaceholder } from './components/platform/DashboardPlaceholder'
 import { RequireAuth } from './components/platform/RequireAuth'
-import { BuatSesiPage } from './pages/guru/BuatSesiPage'
-import { HostSesiPage } from './pages/guru/HostSesiPage'
-import { RiwayatSesiPage } from './pages/guru/RiwayatSesiPage'
-import { LeaderboardPage } from './pages/guru/LeaderboardPage'
-import { PaketSoalListPage } from './pages/admin/PaketSoalListPage'
-import { GuruListPage } from './pages/admin/GuruListPage'
-import { KelasListPage } from './pages/admin/KelasListPage'
-import { SiswaListPage } from './pages/admin/SiswaListPage'
-import { MapelListPage } from './pages/admin/MapelListPage'
-import { BankSoalListPage } from './pages/admin/BankSoalListPage'
+import { CreateGameSessionPage } from './pages/teacher/CreateGameSessionPage'
+import { HostGameSessionPage } from './pages/teacher/HostGameSessionPage'
+import { GameSessionHistoryPage } from './pages/teacher/GameSessionHistoryPage'
+import { LeaderboardPage } from './pages/teacher/LeaderboardPage'
+import { QuestionSetListPage } from './pages/admin/QuestionSetListPage'
+import { TeacherListPage } from './pages/admin/TeacherListPage'
+import { ClassGroupListPage } from './pages/admin/ClassGroupListPage'
+import { StudentListPage } from './pages/admin/StudentListPage'
+import { SubjectListPage } from './pages/admin/SubjectListPage'
+import { QuestionBankListPage } from './pages/admin/QuestionBankListPage'
 import { AuditLogPage } from './pages/admin/AuditLogPage'
-import { SekolahListPage } from './pages/superadmin/SekolahListPage'
+import { SchoolListPage } from './pages/superadmin/SchoolListPage'
 import { ColdStartBanner } from './components/platform/ColdStartBanner'
+import { LanguageToggle } from './components/platform/LanguageToggle'
 
 export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <ColdStartBanner />
+        <LanguageToggle />
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/gabung" element={<JoinPage />} />
+          <Route path="/join" element={<JoinPage />} />
           <Route path="/dashboard" element={<RequireAuth><DashboardPlaceholder /></RequireAuth>} />
 
-          <Route path="/guru/sesi/baru" element={<RequireAuth><BuatSesiPage /></RequireAuth>} />
-          <Route path="/guru/sesi/:id/host" element={<RequireAuth><HostSesiPage /></RequireAuth>} />
-          <Route path="/guru/sesi" element={<RequireAuth><RiwayatSesiPage /></RequireAuth>} />
-          <Route path="/guru/leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
-          <Route path="/sekolah/paket-soal" element={<RequireAuth><PaketSoalListPage /></RequireAuth>} />
+          <Route path="/teacher/game-session/new" element={<RequireAuth><CreateGameSessionPage /></RequireAuth>} />
+          <Route path="/teacher/game-session/:id/host" element={<RequireAuth><HostGameSessionPage /></RequireAuth>} />
+          <Route path="/teacher/game-session" element={<RequireAuth><GameSessionHistoryPage /></RequireAuth>} />
+          <Route path="/teacher/leaderboard" element={<RequireAuth><LeaderboardPage /></RequireAuth>} />
+          <Route path="/school/question-set" element={<RequireAuth><QuestionSetListPage /></RequireAuth>} />
 
-          <Route path="/sekolah/guru" element={<RequireAuth><GuruListPage /></RequireAuth>} />
-          <Route path="/sekolah/kelas" element={<RequireAuth><KelasListPage /></RequireAuth>} />
-          <Route path="/sekolah/siswa" element={<RequireAuth><SiswaListPage /></RequireAuth>} />
-          <Route path="/sekolah/mapel" element={<RequireAuth><MapelListPage /></RequireAuth>} />
-          <Route path="/sekolah/bank-soal" element={<RequireAuth><BankSoalListPage /></RequireAuth>} />
-          <Route path="/sekolah/audit-log" element={<RequireAuth><AuditLogPage /></RequireAuth>} />
+          <Route path="/school/teacher" element={<RequireAuth><TeacherListPage /></RequireAuth>} />
+          <Route path="/school/class-group" element={<RequireAuth><ClassGroupListPage /></RequireAuth>} />
+          <Route path="/school/student" element={<RequireAuth><StudentListPage /></RequireAuth>} />
+          <Route path="/school/subject" element={<RequireAuth><SubjectListPage /></RequireAuth>} />
+          <Route path="/school/question-bank" element={<RequireAuth><QuestionBankListPage /></RequireAuth>} />
+          <Route path="/school/audit-log" element={<RequireAuth><AuditLogPage /></RequireAuth>} />
 
-          <Route path="/superadmin/sekolah" element={<RequireAuth><SekolahListPage /></RequireAuth>} />
+          <Route path="/superadmin/school" element={<RequireAuth><SchoolListPage /></RequireAuth>} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
